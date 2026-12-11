@@ -31,9 +31,19 @@ export interface AlertItem {
   created_at: string;
 }
 
+export interface AdminUser {
+  id: number;
+  username: string;
+  email: string;
+  full_name: string;
+  role: string;
+  last_login_at: string | null;
+  created_at: string;
+}
+
 export type MonitoringPeriod = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type ChartMetric = 'both' | 'temperature' | 'humidity';
-export type AppView = 'landing' | 'overview' | 'logs';
+export type AppView = 'landing' | 'login' | 'overview' | 'logs';
 
 export interface ChartPoint {
   label: string;

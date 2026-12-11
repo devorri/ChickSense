@@ -1506,6 +1506,260 @@ select {
   gap: 8px;
 }
 
+/* ============================================================================
+   ADMIN LOGIN PAGE & SIDEBAR ACCOUNT CARD
+   ============================================================================ */
+.cs-auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-subtle);
+}
+
+.cs-auth-header {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cs-auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px 56px;
+}
+
+.cs-auth-card {
+  width: 100%;
+  max-width: 430px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 32px 28px 26px;
+  box-shadow: var(--shadow-md);
+}
+
+.cs-auth-card-head {
+  margin-bottom: 22px;
+}
+
+.cs-auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.cs-auth-title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--black);
+}
+
+.cs-auth-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.cs-auth-hint {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-soft);
+  color: #7c4d05;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.cs-auth-hint code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.cs-auth-error {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--temp-border);
+  background: var(--temp-soft);
+  color: var(--temp);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cs-auth-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cs-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.cs-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cs-auth-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.cs-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cs-input-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.cs-input-wrap input {
+  width: 100%;
+  padding: 10px 38px 10px 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--black);
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cs-input-wrap input:focus {
+  outline: none;
+  border-color: var(--black);
+  box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.06);
+}
+
+.cs-input-toggle {
+  position: absolute;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cs-input-toggle:hover {
+  color: var(--black);
+  background: var(--surface-muted);
+}
+
+.cs-remember-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cs-remember-row input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--black);
+  cursor: pointer;
+}
+
+.cs-auth-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.cs-auth-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+}
+
+.cs-admin-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.cs-admin-account-info {
+  min-width: 0;
+}
+
+.cs-admin-account-name {
+  font-size: 0.81rem;
+  font-weight: 700;
+  color: var(--black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-admin-account-role {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-btn--danger-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--temp);
+  padding: 6px 8px;
+}
+
+.cs-btn--danger-ghost:hover {
+  background: var(--temp-soft);
+  border-color: var(--temp-border);
+  color: var(--temp);
+}
+
 .cs-spin {
   animation: cs-spin-kf 0.8s linear infinite;
 }

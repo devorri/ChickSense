@@ -4,18 +4,20 @@ import {
   ClipboardList,
   Droplets,
   LayoutDashboard,
+  LogIn,
   Printer,
   Radio,
   Thermometer,
   Wifi,
 } from 'lucide-react';
-import type { AppView, Device, SensorReading } from '../types/chicksense';
+import type { AdminUser, AppView, Device, SensorReading } from '../types/chicksense';
 
 interface LandingPageProps {
   activeDevice: Device | null;
   latestReading: SensorReading | null;
   nowMs: number;
   isSupabaseConfigured: boolean;
+  adminUser: AdminUser | null;
   onNavigate: (view: AppView) => void;
 }
 
@@ -24,6 +26,7 @@ export function LandingPage({
   latestReading,
   nowMs,
   isSupabaseConfigured,
+  adminUser,
   onNavigate,
 }: LandingPageProps) {
   const nowDate = new Date(nowMs);
@@ -71,10 +74,10 @@ export function LandingPage({
             <button
               type="button"
               className="cs-btn cs-btn--black"
-              onClick={() => onNavigate('overview')}
+              onClick={() => onNavigate(adminUser ? 'overview' : 'login')}
             >
-              <LayoutDashboard size={15} />
-              Admin Dashboard
+              {adminUser ? <LayoutDashboard size={15} /> : <LogIn size={15} />}
+              {adminUser ? 'Admin Dashboard' : 'Admin Login'}
             </button>
           </nav>
         </div>
@@ -100,9 +103,9 @@ export function LandingPage({
             <button
               type="button"
               className="cs-btn cs-btn--black cs-btn--lg"
-              onClick={() => onNavigate('overview')}
+              onClick={() => onNavigate(adminUser ? 'overview' : 'login')}
             >
-              Open Admin Dashboard
+              {adminUser ? 'Open Admin Dashboard' : 'Sign In to Dashboard'}
               <ArrowRight size={16} />
             </button>
             <button
@@ -279,9 +282,9 @@ export function LandingPage({
             <button
               type="button"
               className="cs-btn cs-btn--brand cs-btn--lg"
-              onClick={() => onNavigate('overview')}
+              onClick={() => onNavigate(adminUser ? 'overview' : 'login')}
             >
-              Launch Admin Dashboard
+              {adminUser ? 'Launch Admin Dashboard' : 'Sign In as Admin'}
               <ArrowRight size={16} />
             </button>
           </div>

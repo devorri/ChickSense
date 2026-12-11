@@ -8,6 +8,7 @@ import {
   Droplets,
   Home,
   LayoutDashboard,
+  LogOut,
   MapPin,
   Printer,
   Radio,
@@ -16,6 +17,11 @@ import {
   Thermometer,
   Wifi,
 } from 'lucide-react';
+import {
+  clearAdminSession,
+  getStoredAdminSession,
+  saveAdminSession,
+} from './lib/auth';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   buildChartSeries,
@@ -27,11 +33,13 @@ import {
   getPeriodLabel,
 } from './lib/demoData';
 import { LandingPage } from './components/LandingPage';
+import { LoginPage } from './components/LoginPage';
 import { LogsPanel } from './components/LogsPanel';
 import { PrintReport } from './components/PrintReport';
 import { ThresholdModal } from './components/ThresholdModal';
 import { TrendChart } from './components/TrendChart';
 import type {
+  AdminUser,
   AlertItem,
   AppView,
   ChartMetric,
@@ -42,15 +50,21 @@ import type {
 
 function getInitialView(): AppView {
   const path = window.location.pathname.toLowerCase();
+  if (path.startsWith('/login')) return 'login';
   if (path.startsWith('/admin/logs')) return 'logs';
   if (path.startsWith('/admin')) return 'overview';
   return 'landing';
 }
 
 function viewToPath(view: AppView): string {
+  if (view === 'login') return '/login';
   if (view === 'overview') return '/admin';
   if (view === 'logs') return '/admin/logs';
   return '/';
+}
+
+function isProtectedView(view: AppView): boolean {
+  return view === 'overview' || view === 'logs';
 }
 
 function timeAgo(iso: string | null, nowMs: number): string {
@@ -78,7 +92,20 @@ const PERIOD_OPTIONS: Array<{ key: MonitoringPeriod; label: string }> = [
 ];
 
 function App() {
-  const [view, setView] = useState<AppView>(getInitialView);
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(() =>
+    getStoredAdminSession()
+  );
+  const [postLoginView, setPostLoginView] = useState<'overview' | 'logs'>(() => {
+    const initial = getInitialView();
+    return initial === 'logs' ? 'logs' : 'overview';
+  });
+  const [view, setView] = useState<AppView>(() => {
+    const initial = getInitialView();
+    const hasSession = Boolean(getStoredAdminSession());
+    if (isProtectedView(initial) && !hasSession) return 'login';
+    if (initial === 'login' && hasSession) return 'overview';
+    return initial;
+  });
   const [devices, setDevices] = useState<Device[]>(() =>
     isSupabaseConfigured ? [] : createDemoDevices()
   );
@@ -105,18 +132,75 @@ function App() {
     return () => window.clearInterval(clock);
   }, []);
 
-  // Sync browser Back/Forward buttons
+  // Keep URL aligned if an unauthenticated direct load was redirected to /login
   useEffect(() => {
-    const onPopState = () => setView(getInitialView());
+    const expectedPath = viewToPath(view);
+    if (window.location.pathname !== expectedPath) {
+      window.history.replaceState({}, '', expectedPath);
+    }
+  }, [view]);
+
+  // Sync browser Back/Forward buttons (enforcing auth guard)
+  useEffect(() => {
+    const onPopState = () => {
+      const target = getInitialView();
+      if (isProtectedView(target) && !adminUser) {
+        setPostLoginView(target === 'logs' ? 'logs' : 'overview');
+        setView('login');
+        return;
+      }
+      if (target === 'login' && adminUser) {
+        setView('overview');
+        return;
+      }
+      setView(target);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [adminUser]);
 
-  const navigate = useCallback((nextView: AppView) => {
-    setView(nextView);
-    const targetPath = viewToPath(nextView);
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+  const navigate = useCallback(
+    (nextView: AppView) => {
+      let resolvedView = nextView;
+      if (isProtectedView(nextView) && !adminUser) {
+        setPostLoginView(nextView === 'logs' ? 'logs' : 'overview');
+        resolvedView = 'login';
+      } else if (nextView === 'login' && adminUser) {
+        resolvedView = 'overview';
+      }
+
+      setView(resolvedView);
+      const targetPath = viewToPath(resolvedView);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [adminUser]
+  );
+
+  const handleLoginSuccess = useCallback(
+    (user: AdminUser, rememberMe: boolean) => {
+      saveAdminSession(user, rememberMe);
+      setAdminUser(user);
+      setView(postLoginView);
+      const targetPath = viewToPath(postLoginView);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [postLoginView]
+  );
+
+  const handleLogout = useCallback(() => {
+    clearAdminSession();
+    setAdminUser(null);
+    setShowThresholdModal(false);
+    setPostLoginView('overview');
+    setView('login');
+    if (window.location.pathname !== '/login') {
+      window.history.pushState({}, '', '/login');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -391,7 +475,11 @@ function App() {
       prev.map((a) => (a.id === alertId ? { ...a, acknowledged: true } : a))
     );
     if (supabase) {
-      await supabase.from('alerts').update({ acknowledged: true }).eq('id', alertId);
+      const { error } = await supabase
+        .from('alerts')
+        .update({ acknowledged: true })
+        .eq('id', alertId);
+      if (error) setDbError(error.message);
     }
   };
 
@@ -408,10 +496,11 @@ function App() {
       )
     );
     if (supabase) {
-      await supabase
+      const { error } = await supabase
         .from('devices')
         .update(updates)
         .eq('device_id', activeDevice.device_id);
+      if (error) setDbError(error.message);
     }
   };
 
@@ -463,7 +552,14 @@ function App() {
           latestReading={latest}
           nowMs={nowMs}
           isSupabaseConfigured={isSupabaseConfigured}
+          adminUser={adminUser}
           onNavigate={navigate}
+        />
+      ) : view === 'login' || !adminUser ? (
+        <LoginPage
+          isSupabaseConfigured={isSupabaseConfigured}
+          onLoginSuccess={handleLoginSuccess}
+          onBackToLanding={() => navigate('landing')}
         />
       ) : (
         <div className="cs-admin-shell cs-no-print">
@@ -539,6 +635,23 @@ function App() {
             </nav>
 
             <div className="cs-sidebar-footer">
+              <div className="cs-admin-account">
+                <div className="cs-admin-account-info">
+                  <div className="cs-admin-account-name">{adminUser.full_name}</div>
+                  <div className="cs-admin-account-role">
+                    @{adminUser.username} · {adminUser.role}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="cs-btn cs-btn--icon cs-btn--danger-ghost"
+                  onClick={handleLogout}
+                  title="Sign out"
+                  aria-label="Sign out"
+                >
+                  <LogOut size={15} />
+                </button>
+              </div>
               <div className="cs-sidebar-clock">
                 <div className="cs-clock-date">{liveDateStr}</div>
                 <div className="cs-clock-time">{liveTimeStr}</div>
@@ -643,6 +756,14 @@ function App() {
                 onClick={() => navigate('landing')}
               >
                 Home
+              </button>
+              <button
+                type="button"
+                className="cs-btn cs-btn--danger-ghost"
+                onClick={handleLogout}
+              >
+                <LogOut size={14} />
+                Sign Out
               </button>
             </nav>
 
@@ -1091,16 +1212,18 @@ function App() {
       )}
 
       {/* Print-only executive report (rendered automatically during window.print()) */}
-      <PrintReport
-        device={activeDevice}
-        period={period}
-        stats={periodStats}
-        chartPoints={chartPoints}
-        readings={periodReadings}
-        generatedAtMs={nowMs}
-      />
+      {adminUser && (
+        <PrintReport
+          device={activeDevice}
+          period={period}
+          stats={periodStats}
+          chartPoints={chartPoints}
+          readings={periodReadings}
+          generatedAtMs={nowMs}
+        />
+      )}
 
-      {showThresholdModal && activeDevice && (
+      {adminUser && showThresholdModal && activeDevice && (
         <ThresholdModal
           device={activeDevice}
           onClose={() => setShowThresholdModal(false)}
